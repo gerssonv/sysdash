@@ -1,5 +1,6 @@
 mod procs;
 use anyhow::Result;
+use std::collections::HashSet;
 use std::thread;
 use sysinfo::{Disks, System};
 
@@ -17,7 +18,13 @@ fn main() -> Result<()> {
     println!("RAM: {:.2} / {:.2} GB", usada, total);
 
     let disks = Disks::new_with_refreshed_list()?;
+    let mut vistos = HashSet::new();
     for disk in &disks {
+        let nombre = disk.name().to_string_lossy().into_owned();
+        // insert devuelve false si ya estaba: ese disco ya se mostró
+        if !vistos.insert(nombre) {
+            continue;
+        }
         let libre = disk.available_space() as f64 / gb;
         let total = disk.total_space() as f64 / gb;
         println!("Disco {:?}: {:.1} GB libres de {:.1} GB", disk.mount_point(), libre, total);

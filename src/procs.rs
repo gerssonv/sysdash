@@ -8,18 +8,20 @@ pub struct ProcInfo {
 }
 
 pub fn top_processes(sys: &System, n: usize) -> Vec<ProcInfo> {
+    let mi_pid = std::process::id();
+
     let mut procs: Vec<ProcInfo> = sys
         .processes()
         .values()
+        .filter(|p| p.pid().as_u32() != mi_pid)
         .map(|p| ProcInfo {
             pid: p.pid().as_u32(),
             name: p.name().to_string_lossy().into_owned(),
             cpu: p.cpu_usage(),
-            mem_mb: p.memory() / 1024 / 1024, // memory() viene en bytes
+            mem_mb: p.memory() / 1024 / 1024,
         })
         .collect();
 
-    // Ordena de mayor a menor uso de CPU
     procs.sort_by(|a, b| b.cpu.partial_cmp(&a.cpu).unwrap_or(std::cmp::Ordering::Equal));
     procs.truncate(n);
     procs
